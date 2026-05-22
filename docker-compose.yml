@@ -1,0 +1,43 @@
+services:
+  mysqldb:
+    image: mysql:8.0
+    restart: always
+    env_file: ./.env
+    environment:
+      - MYSQL_ROOT_PASSWORD=$MYSQLDB_ROOT_PASSWORD
+      - MYSQL_DATABASE=$MYSQLDB_DATABASE
+    ports:
+      - "$MYSQLDB_DOCKER_PORT:$MYSQLDB_DOCKER_PORT"
+    expose:
+      - "$MYSQLDB_DOCKER_PORT"
+    volumes:
+      - mysqldb:/var/lib/mysql
+    networks:
+        - main_network
+  app:
+    depends_on:
+      - mysqldb
+    restart: on-failure
+    build: .
+    env_file: ./.env
+    command: sh -c 'npm run migrate:latest && npm start'
+    environment:
+      - MYSQL_HOST=mysqldb
+    ports:
+      - "$APPLICATION_PORT:$APPLICATION_PORT"
+    expose:
+      - $APPLICATION_PORT
+    volumes:
+      - uploads:/app/uploads
+    networks:
+        - main_network
+    
+networks:
+  main_network:
+    driver: bridge
+
+volumes:
+  mysqldb:
+    driver: local
+  uploads:
+    driver: local
